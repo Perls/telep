@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#09090b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Defense Station</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body { touch-action: manipulation; }
+    button { -webkit-user-select: none; user-select: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes speakbar {
+      0%, 100% { height: 4px; }
+      50% { height: 14px; }
+    }
+    .speak-bar { animation: speakbar 0.5s ease-in-out infinite; }
+
+    @keyframes breathe {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.7; transform: scale(1.08); }
+    }
+    .breathe { animation: breathe 8s ease-in-out infinite; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 2px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px; height: 20px;
+      background: #a78bfa;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 20px; height: 20px;
+      background: #a78bfa;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-[#09090b] text-zinc-200 font-sans min-h-dvh antialiased overscroll-none">
+
+  <!-- Ambient background -->
+  <div class="fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+    <div class="absolute -top-32 -left-32 w-[500px] h-[500px] rounded-full bg-violet-600/[0.07] blur-[120px] breathe"></div>
+    <div class="absolute -bottom-48 -right-48 w-[600px] h-[600px] rounded-full bg-indigo-600/[0.05] blur-[140px] breathe" style="animation-delay:4s"></div>
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-50 backdrop-blur-2xl bg-[#09090b]/80" style="padding-top:env(safe-area-inset-top,0px)">
+    <div class="flex items-center justify-between px-4 py-3">
+      <div>
+        <h1 class="text-base font-extrabold text-white tracking-tight leading-none">Defense Station</h1>
+        <p class="text-[11px] text-zinc-500 mt-0.5">Telemarketer Soundboard</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <!-- Speaking indicator -->
+        <div id="speaking-indicator" class="hidden items-center gap-[3px] cursor-pointer" title="Tap to stop">
+          <span class="inline-block w-[3px] rounded-full bg-violet-400 speak-bar" style="animation-delay:0s"></span>
+          <span class="inline-block w-[3px] rounded-full bg-violet-400 speak-bar" style="animation-delay:0.12s"></span>
+          <span class="inline-block w-[3px] rounded-full bg-violet-400 speak-bar" style="animation-delay:0.24s"></span>
+          <span class="inline-block w-[3px] rounded-full bg-violet-400 speak-bar" style="animation-delay:0.12s"></span>
+        </div>
+        <!-- Timer -->
+        <span id="timer" class="text-sm font-mono tabular-nums text-zinc-600 min-w-[3rem] text-right">00:00</span>
+        <!-- Call button -->
+        <button id="call-btn" class="w-10 h-10 rounded-full bg-emerald-500 flex items-center justify-center text-white text-lg shadow-lg shadow-emerald-500/20 active:scale-90 transition-all duration-150">
+          <span id="call-btn-icon">☎</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Quick fire strip -->
+    <div class="px-4 pb-3">
+      <div class="flex gap-2 overflow-x-auto no-scrollbar">
+        <button data-clip="qf-hmm" data-speak="Hmm?" class="shrink-0 px-3.5 py-1.5 text-xs font-medium rounded-full bg-white/[0.06] text-zinc-300 border border-white/[0.06] active:scale-95 active:bg-white/[0.12] transition-all duration-150">Hmm?</button>
+        <button data-clip="qf-goon" data-speak="Go on..." class="shrink-0 px-3.5 py-1.5 text-xs font-medium rounded-full bg-white/[0.06] text-zinc-300 border border-white/[0.06] active:scale-95 active:bg-white/[0.12] transition-all duration-150">Go on...</button>
+        <button data-clip="qf-really" data-speak="Really?" class="shrink-0 px-3.5 py-1.5 text-xs font-medium rounded-full bg-white/[0.06] text-zinc-300 border border-white/[0.06] active:scale-95 active:bg-white/[0.12] transition-all duration-150">Really?</button>
+        <button data-clip="qf-hold" data-speak="Hold on" class="shrink-0 px-3.5 py-1.5 text-xs font-medium rounded-full bg-white/[0.06] text-zinc-300 border border-white/[0.06] active:scale-95 active:bg-white/[0.12] transition-all duration-150">Hold on</button>
+        <button data-clip="qf-wow" data-speak="Wow!" class="shrink-0 px-3.5 py-1.5 text-xs font-medium rounded-full bg-white/[0.06] text-zinc-300 border border-white/[0.06] active:scale-95 active:bg-white/[0.12] transition-all duration-150">Wow!</button>
+        <button data-clip="qf-uhhuh" data-speak="Uh huh" class="shrink-0 px-3.5 py-1.5 text-xs font-medium rounded-full bg-white/[0.06] text-zinc-300 border border-white/[0.06] active:scale-95 active:bg-white/[0.12] transition-all duration-150">Uh huh</button>
+        <button data-clip="qf-again" data-speak="Say again?" class="shrink-0 px-3.5 py-1.5 text-xs font-medium rounded-full bg-white/[0.06] text-zinc-300 border border-white/[0.06] active:scale-95 active:bg-white/[0.12] transition-all duration-150">Say again?</button>
+        <button data-clip="qf-ohmy" data-speak="Oh my" class="shrink-0 px-3.5 py-1.5 text-xs font-medium rounded-full bg-white/[0.06] text-zinc-300 border border-white/[0.06] active:scale-95 active:bg-white/[0.12] transition-all duration-150">Oh my</button>
+        <button data-clip="qf-then" data-speak="And then?" class="shrink-0 px-3.5 py-1.5 text-xs font-medium rounded-full bg-white/[0.06] text-zinc-300 border border-white/[0.06] active:scale-95 active:bg-white/[0.12] transition-all duration-150">And then?</button>
+      </div>
+    </div>
+
+    <!-- Gradient separator -->
+    <div class="h-px bg-gradient-to-r from-transparent via-violet-500/20 to-transparent"></div>
+  </header>
+
+  <!-- Main content -->
+  <main class="px-4 pt-4 pb-36 space-y-6">
+
+    <!-- Onboarding tip -->
+    <div id="tip" class="p-3 rounded-xl bg-violet-500/[0.08] border border-violet-500/[0.12] flex items-start gap-3 transition-all duration-200">
+      <span class="text-violet-400 text-sm mt-0.5 shrink-0">&#x1f4a1;</span>
+      <p class="flex-1 text-xs text-zinc-400 leading-relaxed">Put the telemarketer on <strong class="text-zinc-200 font-medium">speaker</strong>, then tap buttons to respond with your phone's voice.</p>
+      <button onclick="dismissTip()" class="text-zinc-600 text-[11px] font-medium shrink-0 active:text-zinc-400">Dismiss</button>
+    </div>
+
+    <!-- Confused -->
+    <section>
+      <h2 class="text-[11px] font-semibold uppercase tracking-[0.15em] text-blue-400/70 mb-3 flex items-center gap-2">
+        <span class="w-1.5 h-1.5 rounded-full bg-blue-400/50"></span>Confused
+      </h2>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button data-clip="confused-who" data-speak="Wait, who is this? I didn't call anyone." class="rounded-2xl bg-blue-500/[0.04] border border-blue-400/[0.08] p-3.5 text-left active:scale-[0.97] active:bg-blue-500/[0.12] transition-all duration-150">
+          <span class="text-sm font-medium text-zinc-200 leading-snug">Wait, who is this?</span>
+        </button>
+        <button data-clip="confused-cat" data-speak="Is this about my cat? Is my cat okay?" class="rounded-2xl bg-blue-500/[0.04] border border-blue-400/[0.08] p-3.5 text-left active:scale-[0.97] active:bg-blue-500/[0.12] transition-all duration-150">
+          <span class="text-sm font-medium text-zinc-200 leading-snug">Is this about my cat?</span>
+        </button>
+        <button data-clip="confused-wendys" data-speak="I'm sorry, I think you have the wrong number. This is a Wendy's." class="rounded-2xl bg-blue-500/[0.04] border border-blue-400/[0.08] p-3.5 text-left active:scale-[0.97] active:bg-blue-500/[0.12] transition-all duration-150">
+          <span class="text-sm font-medium text-zinc-200 leading-snug">Sir, this is a Wendy's</span>
+        </button>
+        <button data-clip="confused-french" data-speak="Excusez-moi, je ne parle pas anglais. Je ne comprends rien du tout." class="rounded-2xl bg-blue-500/[0.04] border border-blue-400/[0.08] p-3.5 text-left active:scale-[0.97] active:bg-blue-500/[0.12] transition-all duration-150">
+          <span class="text-sm font-medium text-zinc-200 leading-snug">Sorry, only French</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Time Wasters -->
+    <section>
+      <h2 class="text-[11px] font-semibold uppercase tracking-[0.15em] text-amber-400/70 mb-3 flex items-center gap-2">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-400/50"></span>Time Wasters
+      </h2>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button data-clip="time-pen" data-speak="Oh hold on, let me find a pen. Where did I put it... hold on... I know it's here somewhere..." class="rounded-2xl bg-amber-500/[0.04] border border-amber-400/[0.08] p-3.5 text-left active:scale-[0.97] active:bg-amber-500/[0.12] transition-all duration-150">
+          <span class="text-sm font-medium text-zinc-200 leading-snug">Let me find a pen...</span>
+        </button>
+        <button data-clip="time-spell" data-speak="Could you spell that out for me? Very slowly please. One letter at a time." class="rounded-2xl bg-amber-500/[0.04] border border-amber-400/[0.08] p-3.5 text-left active:scale-[0.97] active:bg-amber-500/[0.12] transition-all duration-150">
+          <span class="text-sm font-medium text-zinc-200 leading-snug">Spell that slowly?</span>
+        </button>
+        <button data-clip="time-phone" data-speak="Oh wait, my other phone is ringing. Can you hold on a moment? Don't hang up!" class="rounded-2xl bg-amber-500/[0.04] border border-amber-400/[0.08] p-3.5 text-left active:scale-[0.97] active:bg-amber-500/[0.12] transition-all duration-150">
+          <span class="text-sm font-medium text-zinc-200 leading-snug">Other phone ringing</span>
+        </button>
+        <button data-clip="time-start" data-speak="I'm sorry, could you start over from the very beginning? I wasn't really listening." class="rounded-2xl bg-amber-500/[0.04] border border-amber-400/[0.08] p-3.5 text-left active:scale-[0.97] active:bg-amber-500/[0.12] transition-all duration-150">
+          <span class="text-sm font-medium text-zinc-200 leading-snug">Start over please</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Enthusiastic -->
+    <section>
+      <h2 class="text-[11px] font-semibold uppercase tracking-[0.15em] text-emerald-400/70 mb-3 flex items-center gap-2">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400/50"></span>Over-Enthusiastic
+      </h2>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button data-clip="hype-everything" data-speak="Oh my gosh, YES! Tell me absolutely everything! I have all day!" class="rounded-2xl bg-emerald-500/[0.04] border border-emerald-400/[0.08] p-3.5 text-left active:scale-[0.97] active:bg-emerald-500/[0.12] transition-all duration-150">
+          <span class="text-sm font-medium text-zinc-200 leading-snug">YES! Tell me everything!</span>
+        </button>
+        <button data-clip="hype-best" data-speak="This is honestly the best phone call I have ever received in my entire life." class="rounded-2xl bg-emerald-500/[0.04] border border-emerald-400/[0.08] p-3.5 text-left active:scale-[0.97] active:bg-emerald-500/[0.12] transition-all duration-150">
+          <span class="text-sm font-medium text-zinc-200 leading-snug">Best call ever!</span>
+        </button>
+        <button data-clip="hype-waiting" data-speak="I have been waiting SO long for someone to call me about this! You have no idea!" class="rounded-2xl bg-emerald-500/[0.04] border border-emerald-400/[0.08] p-3.5 text-left active:scale-[0.97] active:bg-emerald-500/[0.12] transition-all duration-150">
+          <span class="text-sm font-medium text-zinc-200 leading-snug">Been waiting for this!</span>
+        </button>
+        <button data-clip="hype-friends" data-speak="Can I tell all my friends about this? They are going to be SO jealous!" class="rounded-2xl bg-emerald-500/[0.04] border border-emerald-400/[0.08] p-3.5 text-left active:scale-[0.97] active:bg-emerald-500/[0.12] transition-all duration-150">
+          <span class="text-sm font-medium text-zinc-200 leading-snug">Can I tell my friends?</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Absurd -->
+    <section>
+      <h2 class="text-[11px] font-semibold uppercase tracking-[0.15em] text-violet-400/70 mb-3 flex items-center gap-2">
+        <span class="w-1.5 h-1.5 rounded-full bg-violet-400/50"></span>Absurd
+      </h2>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button data-clip="absurd-crystal" data-speak="Hmm, interesting. Let me consult my crystal ball about this. One moment please." class="rounded-2xl bg-violet-500/[0.04] border border-violet-400/[0.08] p-3.5 text-left active:scale-[0.97] active:bg-violet-500/[0.12] transition-all duration-150">
+          <span class="text-sm font-medium text-zinc-200 leading-snug">Ask my crystal ball</span>
+        </button>
+        <button data-clip="absurd-tuesday" data-speak="Oh I'm sorry, I only make important decisions on Tuesdays. Could you call back then?" class="rounded-2xl bg-violet-500/[0.04] border border-violet-400/[0.08] p-3.5 text-left active:scale-[0.97] active:bg-violet-500/[0.12] transition-all duration-150">
+          <span class="text-sm font-medium text-zinc-200 leading-snug">Only decide on Tuesdays</span>
+        </button>
+        <button data-clip="absurd-plant" data-speak="Hold on, let me check with my houseplant. He handles all my major decisions." class="rounded-2xl bg-violet-500/[0.04] border border-violet-400/[0.08] p-3.5 text-left active:scale-[0.97] active:bg-violet-500/[0.12] transition-all duration-150">
+          <span class="text-sm font-medium text-zinc-200 leading-snug">Consulting my houseplant</span>
+        </button>
+        <button data-clip="absurd-sub" data-speak="I can barely hear you. I'm currently in a submarine. The reception down here is terrible." class="rounded-2xl bg-violet-500/[0.04] border border-violet-400/[0.08] p-3.5 text-left active:scale-[0.97] active:bg-violet-500/[0.12] transition-all duration-150">
+          <span class="text-sm font-medium text-zinc-200 leading-snug">I'm in a submarine</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Power Moves -->
+    <section>
+      <h2 class="text-[11px] font-semibold uppercase tracking-[0.15em] text-rose-400/70 mb-3 flex items-center gap-2">
+        <span class="w-1.5 h-1.5 rounded-full bg-rose-400/50"></span>Power Moves
+      </h2>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button data-clip="power-manager" data-speak="Actually, I would like to speak to YOUR manager please." class="rounded-2xl bg-rose-500/[0.04] border border-rose-400/[0.08] p-3.5 text-left active:scale-[0.97] active:bg-rose-500/[0.12] transition-all duration-150">
+          <span class="text-sm font-medium text-zinc-200 leading-snug">I want YOUR manager</span>
+        </button>
+        <button data-clip="power-id" data-speak="Can I get your full name and employee ID number please? I'm writing this down." class="rounded-2xl bg-rose-500/[0.04] border border-rose-400/[0.08] p-3.5 text-left active:scale-[0.97] active:bg-rose-500/[0.12] transition-all duration-150">
+          <span class="text-sm font-medium text-zinc-200 leading-snug">What's your employee ID?</span>
+        </button>
+        <button data-clip="power-record" data-speak="Just so you know, this phone call is being recorded for quality assurance purposes." class="rounded-2xl bg-rose-500/[0.04] border border-rose-400/[0.08] p-3.5 text-left active:scale-[0.97] active:bg-rose-500/[0.12] transition-all duration-150">
+          <span class="text-sm font-medium text-zinc-200 leading-snug">This call is recorded</span>
+        </button>
+        <button data-clip="power-writing" data-speak="Could you please send me all of that information in writing? I'll need it for my records." class="rounded-2xl bg-rose-500/[0.04] border border-rose-400/[0.08] p-3.5 text-left active:scale-[0.97] active:bg-rose-500/[0.12] transition-all duration-150">
+          <span class="text-sm font-medium text-zinc-200 leading-snug">Get that in writing</span>
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Settings float button -->
+  <button id="settings-btn" class="fixed bottom-6 right-5 z-40 w-12 h-12 rounded-full bg-white/[0.06] backdrop-blur-xl border border-white/[0.08] flex items-center justify-center text-zinc-400 active:scale-90 active:bg-white/[0.12] transition-all duration-150 shadow-lg shadow-black/20" style="margin-bottom:env(safe-area-inset-bottom,0px)">
+    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z"/>
+      <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
+    </svg>
+  </button>
+
+  <!-- Settings sheet -->
+  <div id="settings-sheet" class="fixed inset-0 z-[100] pointer-events-none">
+    <div id="settings-overlay" class="absolute inset-0 bg-black/60 opacity-0 transition-opacity duration-300"></div>
+    <div id="settings-panel" class="absolute bottom-0 left-0 right-0 translate-y-full transition-transform duration-300 ease-out bg-zinc-900 rounded-t-3xl border-t border-white/[0.08]" style="padding-bottom:env(safe-area-inset-bottom,0px)">
+      <div class="px-6 pt-6 pb-8">
+        <!-- Handle -->
+        <div class="w-10 h-1 rounded-full bg-zinc-700 mx-auto mb-6"></div>
+        <!-- Title row -->
+        <div class="flex items-center justify-between mb-6">
+          <h3 class="text-base font-bold text-white">Settings</h3>
+          <button id="settings-close" class="text-zinc-500 text-sm font-medium active:text-zinc-300">Done</button>
+        </div>
+        <!-- Voice -->
+        <div class="mb-5">
+          <label class="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-2 block">Voice</label>
+          <select id="voice-select" class="w-full bg-zinc-800 border border-white/[0.06] rounded-xl px-4 py-3 text-sm text-zinc-200 outline-none focus:border-violet-500/50 appearance-none">
+            <option>Loading voices...</option>
+          </select>
+        </div>
+        <!-- Speed -->
+        <div class="mb-5">
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">Speed</label>
+            <span id="rate-value" class="text-xs font-mono text-zinc-400">1.0</span>
+          </div>
+          <input id="rate-slider" type="range" min="0.5" max="2" step="0.1" value="1">
+        </div>
+        <!-- Pitch -->
+        <div class="mb-5">
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">Pitch</label>
+            <span id="pitch-value" class="text-xs font-mono text-zinc-400">1.0</span>
+          </div>
+          <input id="pitch-slider" type="range" min="0.5" max="2" step="0.1" value="1">
+        </div>
+        <!-- Volume -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">Volume</label>
+            <span id="volume-value" class="text-xs font-mono text-zinc-400">100%</span>
+          </div>
+          <input id="volume-slider" type="range" min="0" max="1" step="0.05" value="1">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    'use strict';
+
+    const $ = s => document.querySelector(s);
+    const $$ = s => document.querySelectorAll(s);
+
+    // State
+    let callActive = false;
+    let callStart = null;
+    let timerInterval = null;
+    let activeBtn = null;
+    let currentAudio = null;
+    let voices = [];
+    let audioCache = {};
+    let settings = { voiceURI: '', rate: 1.0, pitch: 1.0, volume: 1.0 };
+
+    // Load saved settings
+    try {
+      const saved = JSON.parse(localStorage.getItem('tds-settings'));
+      if (saved) Object.assign(settings, saved);
+    } catch(e) {}
+
+    // ─── Audio Preload ────────────────
+    function preloadAudio() {
+      const seen = {};
+      $$('[data-clip]').forEach(btn => {
+        const id = btn.dataset.clip;
+        if (seen[id]) return;
+        seen[id] = true;
+
+        const audio = new Audio('audio/' + id + '.mp3');
+        audio.preload = 'auto';
+        audio.addEventListener('canplaythrough', () => {
+          audioCache[id] = audio;
+        }, { once: true });
+      });
+    }
+
+    // ─── Playback ─────────────────────
+    function speak(text, btn) {
+      const clipId = btn ? btn.dataset.clip : null;
+
+      // Stop anything currently playing
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+        currentAudio.onended = null;
+      }
+      speechSynthesis.cancel();
+
+      if (activeBtn) activeBtn.style.boxShadow = '';
+
+      // Try audio clip first
+      if (clipId && audioCache[clipId]) {
+        playClip(clipId, btn);
+      } else {
+        playTTS(text, btn);
+      }
+    }
+
+    function playClip(clipId, btn) {
+      const audio = audioCache[clipId];
+      audio.currentTime = 0;
+      audio.volume = settings.volume;
+      currentAudio = audio;
+
+      activeBtn = btn;
+      if (btn) btn.style.boxShadow = '0 0 0 2px rgba(167,139,250,0.3)';
+      showSpeaking(true);
+
+      audio.onended = () => {
+        if (activeBtn) activeBtn.style.boxShadow = '';
+        activeBtn = null;
+        currentAudio = null;
+        showSpeaking(false);
+      };
+
+      audio.play().catch(() => {
+        // Audio play failed — fall back to TTS
+        currentAudio = null;
+        playTTS(btn.dataset.speak, btn);
+      });
+    }
+
+    function playTTS(text, btn) {
+      const utter = new SpeechSynthesisUtterance(text);
+
+      if (settings.voiceURI) {
+        const voice = voices.find(v => v.voiceURI === settings.voiceURI);
+        if (voice) utter.voice = voice;
+      }
+
+      utter.rate = settings.rate;
+      utter.pitch = settings.pitch;
+      utter.volume = settings.volume;
+
+      utter.onstart = () => {
+        activeBtn = btn;
+        if (btn) btn.style.boxShadow = '0 0 0 2px rgba(167,139,250,0.3)';
+        showSpeaking(true);
+      };
+
+      const done = () => {
+        if (activeBtn) activeBtn.style.boxShadow = '';
+        activeBtn = null;
+        showSpeaking(false);
+      };
+
+      utter.onend = done;
+      utter.onerror = done;
+
+      setTimeout(() => speechSynthesis.speak(utter), 50);
+    }
+
+    function showSpeaking(show) {
+      const el = $('#speaking-indicator');
+      if (show) {
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      } else {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+    }
+
+    function loadVoices() {
+      voices = speechSynthesis.getVoices();
+      const select = $('#voice-select');
+      if (!select || voices.length === 0) return;
+
+      select.innerHTML = '<option value="">Default</option>' +
+        voices.map(v =>
+          '<option value="' + v.voiceURI + '"' +
+          (v.voiceURI === settings.voiceURI ? ' selected' : '') +
+          '>' + v.name + '</option>'
+        ).join('');
+    }
+
+    // ─── Call Timer ───────────────────
+    function toggleCall() {
+      if (callActive) endCall();
+      else startCall();
+    }
+
+    function startCall() {
+      callActive = true;
+      callStart = Date.now();
+      timerInterval = setInterval(updateTimer, 1000);
+
+      const btn = $('#call-btn');
+      btn.classList.replace('bg-emerald-500', 'bg-rose-500');
+      btn.classList.replace('shadow-emerald-500/20', 'shadow-rose-500/20');
+      $('#call-btn-icon').textContent = '\u2715';
+      $('#timer').classList.replace('text-zinc-600', 'text-zinc-200');
+      updateTimer();
+    }
+
+    function endCall() {
+      callActive = false;
+      clearInterval(timerInterval);
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+        currentAudio = null;
+      }
+      speechSynthesis.cancel();
+
+      const btn = $('#call-btn');
+      btn.classList.replace('bg-rose-500', 'bg-emerald-500');
+      btn.classList.replace('shadow-rose-500/20', 'shadow-emerald-500/20');
+      $('#call-btn-icon').textContent = '\u260E';
+      $('#timer').textContent = '00:00';
+      $('#timer').classList.replace('text-zinc-200', 'text-zinc-600');
+      showSpeaking(false);
+      if (activeBtn) activeBtn.style.boxShadow = '';
+      activeBtn = null;
+    }
+
+    function updateTimer() {
+      const elapsed = Math.floor((Date.now() - callStart) / 1000);
+      const m = String(Math.floor(elapsed / 60)).padStart(2, '0');
+      const s = String(elapsed % 60).padStart(2, '0');
+      $('#timer').textContent = m + ':' + s;
+    }
+
+    // ─── Settings ─────────────────────
+    function openSettings() {
+      const sheet = $('#settings-sheet');
+      sheet.classList.remove('pointer-events-none');
+      requestAnimationFrame(() => {
+        $('#settings-overlay').classList.remove('opacity-0');
+        $('#settings-panel').classList.remove('translate-y-full');
+      });
+    }
+
+    function closeSettings() {
+      $('#settings-overlay').classList.add('opacity-0');
+      $('#settings-panel').classList.add('translate-y-full');
+      setTimeout(() => {
+        $('#settings-sheet').classList.add('pointer-events-none');
+      }, 300);
+    }
+
+    function saveSettings() {
+      localStorage.setItem('tds-settings', JSON.stringify(settings));
+    }
+
+    // ─── Tip ──────────────────────────
+    window.dismissTip = function() {
+      const tip = $('#tip');
+      tip.style.opacity = '0';
+      tip.style.transform = 'translateY(-8px)';
+      setTimeout(() => tip.remove(), 200);
+      localStorage.setItem('tds-tip-dismissed', '1');
+    };
+
+    // ─── Init ─────────────────────────
+    document.addEventListener('DOMContentLoaded', () => {
+      if (!('speechSynthesis' in window)) {
+        alert('Speech synthesis is not supported in this browser.');
+        return;
+      }
+
+      // Dismiss tip if seen before
+      if (localStorage.getItem('tds-tip-dismissed')) {
+        const tip = $('#tip');
+        if (tip) tip.remove();
+      }
+
+      // Voices
+      loadVoices();
+      speechSynthesis.addEventListener('voiceschanged', loadVoices);
+
+      // Soundboard buttons
+      $$('[data-speak]').forEach(btn => {
+        btn.addEventListener('click', () => speak(btn.dataset.speak, btn));
+      });
+
+      // Call button
+      $('#call-btn').addEventListener('click', toggleCall);
+
+      // Speaking indicator — tap to stop
+      $('#speaking-indicator').addEventListener('click', () => {
+        if (currentAudio) {
+          currentAudio.pause();
+          currentAudio.currentTime = 0;
+          currentAudio = null;
+        }
+        speechSynthesis.cancel();
+        if (activeBtn) activeBtn.style.boxShadow = '';
+        activeBtn = null;
+        showSpeaking(false);
+      });
+
+      // Preload audio clips
+      preloadAudio();
+
+      // Settings
+      $('#settings-btn').addEventListener('click', openSettings);
+      $('#settings-close').addEventListener('click', closeSettings);
+      $('#settings-overlay').addEventListener('click', closeSettings);
+
+      // Voice select
+      $('#voice-select').addEventListener('change', e => {
+        settings.voiceURI = e.target.value;
+        saveSettings();
+      });
+
+      // Sliders
+      const sliders = [
+        { id: 'rate', key: 'rate', fmt: v => v.toFixed(1) },
+        { id: 'pitch', key: 'pitch', fmt: v => v.toFixed(1) },
+        { id: 'volume', key: 'volume', fmt: v => Math.round(v * 100) + '%' }
+      ];
+
+      sliders.forEach(({ id, key, fmt }) => {
+        const slider = $('#' + id + '-slider');
+        const display = $('#' + id + '-value');
+        slider.value = settings[key];
+        display.textContent = fmt(settings[key]);
+        slider.addEventListener('input', e => {
+          settings[key] = parseFloat(e.target.value);
+          display.textContent = fmt(settings[key]);
+          saveSettings();
+        });
+      });
+    });
+  })();
+  </script>
+
+</body>
+</html>
